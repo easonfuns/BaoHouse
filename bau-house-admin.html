@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAU HOUSE — 商品管理後台</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@300;400;500&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bk:#0E0E0E;--wh:#F7F5F1;--rd:#C0392B;--yl:#E8A820;--bl:#1B3F8B;
+  --gy:#8A8580;--lg:#E2DED8;--cr:#EDEAE4;--gr:#4CAF50;
+  --sidebar:240px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--cr);color:var(--bk);font-family:'Noto Sans TC',sans-serif;font-weight:300;height:100vh;overflow:hidden;display:grid;grid-template-columns:var(--sidebar) 1fr;grid-template-rows:52px 1fr;}
+
+/* TOPBAR */
+.topbar{grid-column:1/-1;background:var(--bk);display:flex;align-items:center;padding:0 28px;justify-content:space-between;}
+.topbar-brand{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:5px;color:var(--wh);}
+.topbar-sub{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:3px;color:#444;}
+.topbar-right{display:flex;align-items:center;gap:16px;}
+.topbar-link{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:2px;color:#555;text-decoration:none;padding:6px 14px;border:1px solid #2A2A2A;transition:all .2s;}
+.topbar-link:hover{background:var(--yl);color:var(--bk);border-color:var(--yl);}
+
+/* SIDEBAR */
+.sidebar{background:var(--bk);display:flex;flex-direction:column;overflow-y:auto;}
+.sidebar-section{padding:20px 0;border-bottom:1px solid #1C1C1C;}
+.sidebar-label{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:3px;color:#333;padding:0 20px;margin-bottom:8px;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;transition:background .15s;}
+.nav-item:hover{background:#1A1A1A;}
+.nav-item.active{background:#1E1E1E;border-left:2px solid var(--rd);}
+.nav-dot{width:8px;height:8px;flex-shrink:0;}
+.nav-dot.sq{background:var(--gy);}
+.nav-dot.ci{border-radius:50%;background:var(--gy);}
+.nav-item.active .nav-dot{background:var(--rd);}
+.nav-lbl{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:1px;color:#555;}
+.nav-item.active .nav-lbl{color:var(--wh);}
+.nav-count{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 6px;background:#1A1A1A;color:#444;}
+.nav-item.active .nav-count{background:var(--rd);color:var(--wh);}
+.sidebar-cat-list{padding:4px 0;}
+.sidebar-cat-row{display:flex;align-items:center;justify-content:space-between;padding:7px 20px 7px 38px;cursor:pointer;transition:background .15s;}
+.sidebar-cat-row:hover{background:#1A1A1A;}
+.sidebar-cat-row.active{background:#1E1E1E;}
+.sidebar-cat-name{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#555;}
+.sidebar-cat-row.active .sidebar-cat-name{color:var(--yl);}
+.sidebar-cat-n{font-family:'IBM Plex Mono',monospace;font-size:9px;color:#333;}
+.sidebar-footer{margin-top:auto;padding:20px;border-top:1px solid #1C1C1C;}
+.sidebar-footer p{font-family:'IBM Plex Mono',monospace;font-size:9px;color:#1E1E1E;letter-spacing:2px;line-height:1.8;}
+
+/* MAIN */
+.main{overflow-y:auto;display:flex;flex-direction:column;}
+.view{display:none;flex:1;flex-direction:column;}
+.view.active{display:flex;}
+
+.view-head{display:flex;align-items:center;justify-content:space-between;padding:24px 32px;background:var(--wh);border-bottom:1px solid var(--lg);flex-shrink:0;gap:20px;flex-wrap:wrap;}
+.view-title{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px;}
+.view-actions{display:flex;gap:8px;align-items:center;}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--cr);border:1px solid var(--lg);padding:8px 14px;width:220px;}
+.search-box input{background:none;border:none;outline:none;font-family:'IBM Plex Mono',monospace;font-size:11px;width:100%;color:var(--bk);}
+.search-box input::placeholder{color:var(--gy);}
+.btn{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:2px;padding:9px 18px;cursor:pointer;border:1px solid var(--lg);background:none;color:var(--gy);transition:all .2s;text-transform:uppercase;}
+.btn:hover{border-color:var(--bk);color:var(--bk);}
+.btn.primary{background:var(--bk);color:var(--wh);border-color:var(--bk);}
+.btn.primary:hover{background:var(--rd);border-color:var(--rd);}
+.btn.danger{border-color:#fcc;color:var(--rd);}
+.btn.danger:hover{background:var(--rd);color:var(--wh);border-color:var(--rd);}
+
+/* CATEGORY FILTER TABS (IKEA style quick filter) */
+.cat-tabs{display:flex;gap:0;background:var(--wh);border-bottom:1px solid var(--lg);overflow-x:auto;flex-shrink:0;}
+.cat-tab{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:2px;padding:14px 20px;cursor:pointer;color:var(--gy);border-right:1px solid var(--lg);white-space:nowrap;transition:all .15s;}
+.cat-tab:hover{background:var(--cr);}
+.cat-tab.active{background:var(--bk);color:var(--wh);}
+
+/* PRODUCT LIST */
+.prod-list-wrap{flex:1;overflow-y:auto;}
+.prod-list-header{display:grid;grid-template-columns:60px 1fr 110px 90px 80px 80px 130px;gap:16px;padding:12px 32px;background:var(--cr);border-bottom:1px solid var(--lg);font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--gy);text-transform:uppercase;position:sticky;top:0;z-index:10;}
+.prod-row{display:grid;grid-template-columns:60px 1fr 110px 90px 80px 80px 130px;gap:16px;padding:16px 32px;border-bottom:1px solid var(--lg);align-items:center;background:var(--wh);transition:background .15s;}
+.prod-row:hover{background:var(--cr);}
+.prod-thumb{width:52px;height:52px;background:var(--cr);overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;}
+.prod-thumb img{width:100%;height:100%;object-fit:cover;}
+.prod-thumb-placeholder{font-size:16px;opacity:.2;}
+.prod-thumb-count{position:absolute;bottom:2px;right:2px;background:rgba(14,14,14,.7);color:var(--wh);font-family:'IBM Plex Mono',monospace;font-size:7px;padding:1px 4px;}
+.prod-row-name{font-size:13px;font-weight:400;}
+.prod-row-cat{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--gy);margin-top:3px;}
+.prod-row-category{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--gy);}
+.prod-row-price{font-family:'IBM Plex Mono',monospace;font-size:12px;}
+.stock-badge{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1px;padding:3px 8px;display:inline-block;}
+.stock-badge.in{background:rgba(76,175,80,.1);color:var(--gr);}
+.stock-badge.out{background:rgba(192,57,43,.1);color:var(--rd);}
+.featured-badge{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1px;padding:3px 8px;background:rgba(232,168,32,.15);color:var(--yl);display:inline-block;}
+.row-actions{display:flex;gap:6px;}
+.row-btn{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1px;padding:5px 10px;cursor:pointer;border:1px solid var(--lg);background:none;color:var(--gy);transition:all .15s;}
+.row-btn:hover{border-color:var(--bk);color:var(--bk);}
+.row-btn.del:hover{border-color:var(--rd);color:var(--rd);}
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:80px;}
+.empty-icon{font-size:48px;opacity:.15;}
+.empty-title{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;color:var(--gy);}
+.empty-desc{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--lg);letter-spacing:2px;}
+
+/* FORM PANEL */
+.form-panel{display:grid;grid-template-columns:1fr 340px;flex:1;overflow:hidden;}
+.form-left{overflow-y:auto;padding:32px;}
+.form-right{background:var(--bk);overflow-y:auto;padding:28px;display:flex;flex-direction:column;gap:20px;}
+
+.form-section{margin-bottom:32px;}
+.form-section-title{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--gy);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--lg);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.form-field{margin-bottom:16px;}
+.form-field label{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--gy);display:block;margin-bottom:6px;text-transform:uppercase;}
+.form-field input,.form-field select,.form-field textarea{width:100%;background:var(--cr);border:1px solid var(--lg);padding:10px 14px;font-family:'Noto Sans TC',sans-serif;font-size:13px;color:var(--bk);outline:none;transition:border-color .15s;font-weight:300;}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:var(--bk);}
+.form-field textarea{resize:vertical;min-height:100px;}
+.form-field select{cursor:pointer;}
+
+/* MULTI IMAGE MANAGER */
+.image-list{display:flex;flex-direction:column;gap:10px;margin-bottom:14px;}
+.image-row{display:grid;grid-template-columns:56px 1fr auto auto;gap:10px;align-items:center;}
+.image-row-thumb{width:56px;height:56px;background:var(--cr);border:1px solid var(--lg);overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.image-row-thumb img{width:100%;height:100%;object-fit:cover;}
+.image-row input{background:var(--cr);border:1px solid var(--lg);padding:9px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;outline:none;width:100%;}
+.image-row input:focus{border-color:var(--bk);}
+.image-cover-tag{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:1px;padding:5px 8px;background:var(--yl);color:var(--bk);white-space:nowrap;}
+.image-remove{width:32px;height:32px;flex-shrink:0;border:1px solid var(--lg);background:none;color:var(--gy);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;}
+.image-remove:hover{border-color:var(--rd);color:var(--rd);}
+.image-add-btn{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:1px;padding:9px 16px;background:var(--cr);border:1px dashed var(--lg);color:var(--gy);cursor:pointer;transition:all .15s;width:100%;text-align:center;}
+.image-add-btn:hover{border-color:var(--bk);color:var(--bk);}
+
+.specs-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+.spec-tag{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 10px;background:var(--cr);border:1px solid var(--lg);display:flex;align-items:center;gap:6px;}
+.spec-remove{cursor:pointer;color:var(--rd);font-size:12px;line-height:1;}
+.spec-add-row{display:flex;gap:8px;}
+.spec-input{flex:1;background:var(--cr);border:1px solid var(--lg);padding:7px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;outline:none;transition:border-color .15s;}
+.spec-input:focus{border-color:var(--bk);}
+.spec-add-btn{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:7px 14px;background:var(--bk);color:var(--wh);border:none;cursor:pointer;letter-spacing:1px;}
+
+/* FEATURED TOGGLE */
+.featured-toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--cr);border:1px solid var(--lg);margin-bottom:8px;}
+.featured-toggle-label{font-size:13px;}
+.featured-toggle-desc{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--gy);margin-top:4px;}
+.toggle-switch{width:44px;height:24px;background:var(--lg);border-radius:12px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;}
+.toggle-switch.on{background:var(--yl);}
+.toggle-switch::after{content:'';position:absolute;width:18px;height:18px;background:var(--wh);border-radius:50%;top:3px;left:3px;transition:left .2s;}
+.toggle-switch.on::after{left:23px;}
+.featured-warn{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--rd);margin-top:8px;display:none;}
+
+/* PREVIEW PANEL */
+.preview-label{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:3px;color:#333;text-transform:uppercase;margin-bottom:16px;}
+.preview-card{background:var(--wh);overflow:hidden;}
+.preview-img{height:160px;background:var(--cr);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;}
+.preview-img img{width:100%;height:100%;object-fit:cover;}
+.preview-img-count{position:absolute;bottom:8px;right:8px;background:rgba(14,14,14,.7);color:var(--wh);font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 8px;}
+.preview-body{padding:20px;}
+.preview-cat{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--gy);margin-bottom:6px;}
+.preview-name{font-size:18px;margin-bottom:6px;color:var(--bk);}
+.preview-price{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--bk);margin-bottom:10px;}
+.preview-desc{font-size:11px;line-height:1.7;color:var(--gy);}
+.preview-specs{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;}
+.preview-spec{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:3px 7px;border:1px solid var(--lg);color:var(--gy);}
+.preview-status{margin-top:16px;padding-top:16px;border-top:1px solid #1C1C1C;}
+.preview-status-label{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;color:#333;margin-bottom:8px;}
+.preview-status-indicator{display:flex;align-items:center;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:10px;margin-bottom:6px;}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.status-dot.on{background:var(--gr);}
+.status-dot.off{background:var(--rd);}
+.status-dot.featured{background:var(--yl);}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--bk);color:var(--wh);font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:2px;padding:12px 28px;z-index:999;transition:transform .3s;pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.success{border-left:3px solid var(--gr);}
+.toast.error{border-left:3px solid var(--rd);}
+
+/* CONFIRM DIALOG */
+.confirm-overlay{position:fixed;inset:0;background:rgba(14,14,14,.7);z-index:500;display:none;align-items:center;justify-content:center;}
+.confirm-overlay.open{display:flex;}
+.confirm-box{background:var(--wh);padding:40px;max-width:360px;width:90%;}
+.confirm-title{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2px;margin-bottom:12px;}
+.confirm-desc{font-size:13px;color:var(--gy);line-height:1.7;margin-bottom:28px;}
+.confirm-actions{display:flex;gap:10px;}
+
+@media(max-width:768px){
+  body{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  .form-panel{grid-template-columns:1fr;}
+  .form-right{display:none;}
+  .prod-list-header,.prod-row{grid-template-columns:48px 1fr 70px 70px;}
+  .prod-row-category,.row-actions,.stock-badge,.featured-badge{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div class="topbar-brand">BAU HOUSE</div>
+    <div class="topbar-sub">商品管理後台 · Admin</div>
+  </div>
+  <div class="topbar-right">
+    <a class="topbar-link" href="bau-house-site.html" target="_blank">← 前往客戶端網站</a>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-label">商品管理</div>
+    <div class="nav-item active" onclick="showView('list')">
+      <div class="nav-dot sq"></div>
+      <span class="nav-lbl">商品列表</span>
+      <span class="nav-count" id="listCount">0</span>
+    </div>
+    <div class="nav-item" onclick="showView('add')">
+      <div class="nav-dot ci"></div>
+      <span class="nav-lbl">新增商品</span>
+    </div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">商品分類瀏覽</div>
+    <div class="sidebar-cat-list" id="sidebarCatList"></div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">資料管理</div>
+    <div class="nav-item" onclick="exportData()">
+      <div class="nav-dot sq"></div>
+      <span class="nav-lbl">匯出 JSON</span>
+    </div>
+    <div class="nav-item" onclick="document.getElementById('importInput').click()">
+      <div class="nav-dot ci"></div>
+      <span class="nav-lbl">匯入 JSON</span>
+    </div>
+    <input type="file" id="importInput" accept=".json" style="display:none" onchange="importData(event)">
+    <div class="nav-item" onclick="resetDemoData()">
+      <div class="nav-dot sq"></div>
+      <span class="nav-lbl">重置示範資料</span>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <p>BAU HOUSE · ADMIN<br>商品上架後即時<br>同步至客戶端網站</p>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LIST VIEW -->
+  <div class="view active" id="view-list">
+    <div class="view-head">
+      <div class="view-title">商品列表</div>
+      <div class="view-actions">
+        <div class="search-box">
+          <span style="color:var(--gy);font-size:11px;">◎</span>
+          <input type="text" id="searchInput" placeholder="搜尋商品名稱..." oninput="renderList()">
+        </div>
+        <button class="btn primary" onclick="showView('add')">＋ 新增商品</button>
+      </div>
+    </div>
+    <div class="cat-tabs" id="listCatTabs"></div>
+    <div id="listBody" class="prod-list-wrap"></div>
+  </div>
+
+  <!-- ADD / EDIT VIEW -->
+  <div class="view" id="view-add">
+    <div class="view-head">
+      <div class="view-title" id="formTitle">新增商品</div>
+      <div class="view-actions">
+        <button class="btn" onclick="showView('list')">取消</button>
+        <button class="btn primary" onclick="saveProduct()">儲存並上架</button>
+      </div>
+    </div>
+    <div class="form-panel">
+      <div class="form-left">
+        <input type="hidden" id="editId">
+
+        <div class="form-section">
+          <div class="form-section-title">基本資訊</div>
+          <div class="form-row">
+            <div class="form-field">
+              <label>商品名稱 *</label>
+              <input type="text" id="fName" placeholder="例：Bauhaus 三人布面沙發" oninput="updatePreview()">
+            </div>
+            <div class="form-field">
+              <label>分類 *</label>
+              <select id="fCat" oninput="updatePreview()">
+                <option value="">選擇分類</option>
+                <option>沙發</option>
+                <option>單椅</option>
+                <option>茶几</option>
+                <option>餐桌</option>
+                <option>餐椅</option>
+                <option>燈具</option>
+                <option>地毯</option>
+                <option>窗簾</option>
+                <option>掛畫</option>
+                <option>植栽</option>
+                <option>收納</option>
+                <option>其他</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label>售價（NT$）*</label>
+              <input type="number" id="fPrice" placeholder="28500" oninput="updatePreview()">
+            </div>
+            <div class="form-field">
+              <label>庫存狀態</label>
+              <select id="fStock" oninput="updatePreview()">
+                <option value="true">有庫存</option>
+                <option value="false">暫無庫存</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">設計師說明</div>
+          <div class="form-field">
+            <label>商品描述（會顯示在客戶端商品詳情）</label>
+            <textarea id="fDesc" placeholder="這件商品在空間中的角色是……為什麼我們選擇它……" oninput="updatePreview()"></textarea>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">商品照片<span style="font-weight:400;color:var(--lg);">可新增多張，第一張為封面</span></div>
+          <div class="image-list" id="imageList"></div>
+          <button class="image-add-btn" onclick="addImageField()">＋ 新增一張照片網址</button>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">規格標籤</div>
+          <div class="specs-wrap" id="specsWrap"></div>
+          <div class="spec-add-row">
+            <input class="spec-input" id="specInput" type="text" placeholder="例：240 × 85 cm" onkeydown="if(event.key==='Enter'){addSpec();event.preventDefault();}">
+            <button class="spec-add-btn" onclick="addSpec()">加入</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">首頁精選</div>
+          <div class="featured-toggle-row">
+            <div>
+              <div class="featured-toggle-label">設為首頁精選商品</div>
+              <div class="featured-toggle-desc">精選商品會出現在客戶端首頁輪播（最多 6 件）</div>
+            </div>
+            <div class="toggle-switch" id="featuredToggle" onclick="toggleFeatured()"></div>
+          </div>
+          <div class="featured-warn" id="featuredWarn">目前已有 6 件精選商品，請先取消其他商品的精選狀態</div>
+        </div>
+      </div>
+
+      <!-- PREVIEW -->
+      <div class="form-right">
+        <div class="preview-label">即時預覽 · 客戶端顯示效果</div>
+        <div class="preview-card">
+          <div class="preview-img" id="prevImg">
+            <svg width="48" height="48" viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" fill="none" stroke="#CCC" stroke-width="1"/><line x1="8" y1="8" x2="40" y2="40" stroke="#DDD" stroke-width=".5"/></svg>
+          </div>
+          <div class="preview-body">
+            <div class="preview-cat" id="prevCat">分類</div>
+            <div class="preview-name" id="prevName">商品名稱</div>
+            <div class="preview-price" id="prevPrice">NT$ —</div>
+            <div class="preview-desc" id="prevDesc">商品描述將顯示於此</div>
+            <div class="preview-specs" id="prevSpecs"></div>
+          </div>
+        </div>
+        <div class="preview-status">
+          <div class="preview-status-label">上架狀態</div>
+          <div class="preview-status-indicator">
+            <div class="status-dot on" id="stockDot"></div>
+            <span id="stockLabel" style="color:#666;">有庫存 · 上架中</span>
+          </div>
+          <div class="preview-status-indicator">
+            <div class="status-dot" id="featuredDot"></div>
+            <span id="featuredLabel" style="color:#666;">未設為首頁精選</span>
+          </div>
+        </div>
+        <div style="margin-top:8px;padding-top:20px;border-top:1px solid #1C1C1C;">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;color:#2A2A2A;margin-bottom:8px;">儲存後即時同步至客戶端網站</div>
+          <div style="font-size:11px;color:#3A3A3A;line-height:1.8;">· 不需重新整理客戶端<br>· 精選商品出現在首頁輪播<br>· 其餘商品出現在「全部商品」頁</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- CONFIRM DIALOG -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-title">確認刪除</div>
+    <div class="confirm-desc" id="confirmDesc">此操作無法還原，商品將從客戶端網站移除。</div>
+    <div class="confirm-actions">
+      <button class="btn danger" id="confirmOkBtn">確認刪除</button>
+      <button class="btn" onclick="closeConfirm()">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY='bh_products';
+
+// ── DEMO SEED DATA（與客戶端網站共用同一份測試資料）──
+function seedDemoProducts(){
+  const existing=localStorage.getItem(STORAGE_KEY);
+  if(existing)return;
+  const demo=[
+    {id:'bh_demo_01',name:'Bauhaus 三人布面沙發',category:'沙發',price:28500,description:'炭灰色比利時亞麻布面，直線條的設計語言來自包豪斯最純粹的傢俱美學。這是空間的靈魂錨點。',images:['https://picsum.photos/seed/bh-sofa-a/700/560','https://picsum.photos/seed/bh-sofa-b/700/560','https://picsum.photos/seed/bh-sofa-c/700/560'],specs:['240 × 85 × 80 cm','比利時亞麻布面','炭灰色','可拆洗'],inStock:true,featured:true},
+    {id:'bh_demo_02',name:'Bauhaus 復刻單椅',category:'單椅',price:6800,description:'黑色金屬框與深灰布面的組合，構成一種對話的關係，適合獨坐、閱讀、發呆的角落。',images:['https://picsum.photos/seed/bh-chair-a/700/560','https://picsum.photos/seed/bh-chair-b/700/560'],specs:['62 × 65 × 78 cm','黑色鐵件烤漆框','Bauhaus 復刻設計'],inStock:true,featured:true},
+    {id:'bh_demo_03',name:'黑色金屬框玻璃茶几',category:'茶几',price:8900,description:'玻璃面板讓地板的木紋得以穿透，視覺上不佔空間；黑色金屬框架與窗框形成呼應。',images:['https://picsum.photos/seed/bh-table-a/700/560','https://picsum.photos/seed/bh-table-b/700/560'],specs:['120 × 60 × 42 cm','8mm 強化玻璃面','黑色鐵件框架'],inStock:true,featured:true},
+    {id:'bh_demo_04',name:'黑色軌道燈系統',category:'燈具',price:12000,description:'整個提案中最關鍵的投資。3000K 暖白色溫讓橡木地板在夜晚呈現出蜂蜜色的光澤。',images:['https://picsum.photos/seed/bh-light-a/700/560','https://picsum.photos/seed/bh-light-b/700/560'],specs:['8 燈頭','3000K 暖白','可調角度 360°','含安裝'],inStock:true,featured:true},
+    {id:'bh_demo_05',name:'Bauhaus 幾何短毛地毯',category:'地毯',price:9800,description:'地毯是傢俱的地基，決定客廳區域的邊界感。帶有幾何圖騰的米灰色系，向包豪斯美學致敬。',images:['https://picsum.photos/seed/bh-rug-a/700/560','https://picsum.photos/seed/bh-rug-b/700/560'],specs:['240 × 160 cm','短毛 12mm','幾何圖騰'],inStock:true,featured:true},
+    {id:'bh_demo_06',name:'工業感黑色落地燈',category:'燈具',price:3200,description:'負責情緒的燈光。長臂可調節設計，讓光源位置靈活，閱讀時調近，氛圍模式時調遠。',images:['https://picsum.photos/seed/bh-floor-a/700/560','https://picsum.photos/seed/bh-floor-b/700/560'],specs:['高 165 cm','黑色金屬桿','可調節長臂'],inStock:true,featured:true},
+    {id:'bh_demo_07',name:'橡木貼皮長型餐桌',category:'餐桌',price:18500,description:'橡木紋貼皮桌面與地板同色系，讓餐桌像是從地板生長出來，而非硬放進去的傢俱。',images:['https://picsum.photos/seed/bh-dining-a/700/560','https://picsum.photos/seed/bh-dining-b/700/560'],specs:['240 × 90 × 75 cm','橡木貼皮桌面','可坐 6-8 人'],inStock:true,featured:false},
+    {id:'bh_demo_08',name:'北歐極簡餐椅',category:'餐椅',price:2800,description:'背部的輕盈鏤空設計讓視線穿透，不讓桌腳區域顯得擁擠。建議四黑二木混搭。',images:['https://picsum.photos/seed/bh-dchair-a/700/560','https://picsum.photos/seed/bh-dchair-b/700/560'],specs:['45 × 50 × 82 cm','實木框架','布面坐墊'],inStock:true,featured:false},
+    {id:'bh_demo_09',name:'Bauhaus 幾何版畫組',category:'掛畫',price:2500,description:'黑白幾何圖騰直接呼應包豪斯百年美學。三聯的節奏感讓牆面有呼吸。',images:['https://picsum.photos/seed/bh-art-a/700/560'],specs:['50 × 70 cm','黑色鋁框','無酸紙印刷'],inStock:true,featured:false},
+    {id:'bh_demo_10',name:'琴葉榕盆栽組',category:'植栽',price:4200,description:'空間裡唯一有生命的東西，讓所有冷硬的材質變得有溫度。搭配水泥質感圓柱盆器。',images:['https://picsum.photos/seed/bh-plant-a/700/560','https://picsum.photos/seed/bh-plant-b/700/560'],specs:['株高約 120-150 cm','琴葉榕','水泥質感盆器'],inStock:false,featured:false}
+  ];
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(demo));
+}
+seedDemoProducts();
+let currentSpecs=[];
+let currentImages=[''];
+let isFeatured=false;
+let editingId=null;
+let pendingDeleteId=null;
+let activeListCat='全部';
+
+// ── STORAGE ──
+function getProducts(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');}catch(e){return[];}}
+function setProducts(p){localStorage.setItem(STORAGE_KEY,JSON.stringify(p));}
+
+// 圖片載入失敗的安全處理（避免在 HTML 屬性中直接內嵌含引號的字串）
+function thumbFallback(el){el.parentNode.innerHTML='<div class="prod-thumb-placeholder">◻</div>';}
+function rowThumbFallback(el){el.parentNode.textContent='◻';}
+function previewImgFallback(el){el.parentNode.innerHTML='<svg width="48" height="48" viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" fill="none" stroke="#CCC" stroke-width="1"/></svg>';}
+function genId(){return 'bh_'+Date.now()+'_'+Math.random().toString(36).substr(2,6);}
+
+const CATEGORIES=['沙發','單椅','茶几','餐桌','餐椅','燈具','地毯','窗簾','掛畫','植栽','收納','其他'];
+
+// ── VIEWS ──
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.sidebar > .sidebar-section > .nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  if(v==='list'){
+    document.querySelectorAll('.sidebar > .sidebar-section > .nav-item')[0].classList.add('active');
+    renderList();
+  } else {
+    document.querySelectorAll('.sidebar > .sidebar-section > .nav-item')[1].classList.add('active');
+    if(!editingId){
+      document.getElementById('formTitle').textContent='新增商品';
+      clearForm();
+    }
+  }
+}
+
+// ── TOAST ──
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast '+type+' show';
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ── CONFIRM ──
+function showConfirm(id,name){
+  pendingDeleteId=id;
+  document.getElementById('confirmDesc').textContent=`將刪除「${name}」，此操作無法還原，商品將從客戶端移除。`;
+  document.getElementById('confirmOkBtn').onclick=()=>{deleteProduct(id);closeConfirm();};
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+function closeConfirm(){document.getElementById('confirmOverlay').classList.remove('open');pendingDeleteId=null;}
+document.getElementById('confirmOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeConfirm();});
+
+// ── SIDEBAR CATEGORY BROWSE (IKEA-style) ──
+function renderSidebarCats(){
+  const all=getProducts();
+  const wrap=document.getElementById('sidebarCatList');
+  const usedCats=CATEGORIES.filter(c=>all.some(p=>p.category===c));
+  wrap.innerHTML=usedCats.map(c=>{
+    const count=all.filter(p=>p.category===c).length;
+    return `<div class="sidebar-cat-row" onclick="filterByCatFromSidebar('${c}')"><span class="sidebar-cat-name">${c}</span><span class="sidebar-cat-n">${count}</span></div>`;
+  }).join('')||`<div class="sidebar-cat-row" style="color:#333;font-family:'IBM Plex Mono',monospace;font-size:9px;padding-left:38px;">尚無商品分類</div>`;
+}
+function filterByCatFromSidebar(c){
+  showView('list');
+  activeListCat=c;
+  renderList();
+}
+
+// ── LIST CATEGORY TABS ──
+function renderCatTabs(){
+  const all=getProducts();
+  const usedCats=[...new Set(all.map(p=>p.category).filter(Boolean))];
+  const wrap=document.getElementById('listCatTabs');
+  wrap.innerHTML=`<div class="cat-tab ${activeListCat==='全部'?'active':''}" onclick="setListCat('全部')">全部 (${all.length})</div>`
+    +usedCats.map(c=>{
+      const count=all.filter(p=>p.category===c).length;
+      return `<div class="cat-tab ${activeListCat===c?'active':''}" onclick="setListCat('${c}')">${c} (${count})</div>`;
+    }).join('');
+}
+function setListCat(c){activeListCat=c;renderList();}
+
+// ── RENDER LIST ──
+function renderList(){
+  const all=getProducts();
+  document.getElementById('listCount').textContent=all.length;
+  renderSidebarCats();
+  renderCatTabs();
+
+  const search=(document.getElementById('searchInput')?.value||'').trim().toLowerCase();
+  let list=activeListCat==='全部'?[...all]:all.filter(p=>p.category===activeListCat);
+  if(search)list=list.filter(p=>p.name.toLowerCase().includes(search));
+
+  const body=document.getElementById('listBody');
+  if(!all.length){
+    body.innerHTML=`<div class="empty-state"><div class="empty-icon">◻</div><div class="empty-title">尚無商品</div><div class="empty-desc">點擊「新增商品」開始上架</div></div>`;
+    return;
+  }
+  if(!list.length){
+    body.innerHTML=`<div class="empty-state"><div class="empty-icon">◻</div><div class="empty-title">找不到符合的商品</div><div class="empty-desc">請調整搜尋或分類篩選</div></div>`;
+    return;
+  }
+  body.innerHTML=`
+    <div class="prod-list-header">
+      <span>圖片</span><span>商品名稱</span><span>分類</span><span>售價</span><span>庫存</span><span>精選</span><span>操作</span>
+    </div>`+list.map(p=>{
+      const imgs=(p.images&&p.images.filter(Boolean))||(p.imageUrl?[p.imageUrl]:[]);
+      return `
+    <div class="prod-row">
+      <div class="prod-thumb">${imgs[0]?`<img src="${imgs[0]}" alt="${p.name}" onerror="thumbFallback(this)">`:'<div class="prod-thumb-placeholder">◻</div>'}${imgs.length>1?`<div class="prod-thumb-count">${imgs.length}</div>`:''}</div>
+      <div><div class="prod-row-name">${p.name}</div><div class="prod-row-cat">${(p.specs||[]).slice(0,2).join(' · ')}</div></div>
+      <div class="prod-row-category">${p.category}</div>
+      <div class="prod-row-price">NT$ ${Number(p.price).toLocaleString()}</div>
+      <div><span class="stock-badge ${p.inStock!==false?'in':'out'}">${p.inStock!==false?'上架中':'下架'}</span></div>
+      <div>${p.featured?'<span class="featured-badge">★ 精選</span>':''}</div>
+      <div class="row-actions">
+        <button class="row-btn" onclick="editProduct('${p.id}')">編輯</button>
+        <button class="row-btn del" onclick="showConfirm('${p.id}','${p.name.replace(/'/g,"\\'")}')">刪除</button>
+      </div>
+    </div>`;}).join('');
+}
+
+// ── SAVE ──
+function saveProduct(){
+  const name=document.getElementById('fName').value.trim();
+  const cat=document.getElementById('fCat').value;
+  const price=document.getElementById('fPrice').value;
+  const desc=document.getElementById('fDesc').value.trim();
+  const stock=document.getElementById('fStock').value==='true';
+  const images=currentImages.map(i=>i.trim()).filter(Boolean);
+
+  if(!name){showToast('請填寫商品名稱','error');return;}
+  if(!cat){showToast('請選擇商品分類','error');return;}
+  if(!price||isNaN(price)){showToast('請填寫正確售價','error');return;}
+
+  // featured limit check
+  const all=getProducts();
+  const featuredCount=all.filter(p=>p.featured&&p.id!==editingId).length;
+  if(isFeatured&&featuredCount>=6){
+    showToast('精選商品已達 6 件上限','error');
+    return;
+  }
+
+  const id=editingId||document.getElementById('editId').value||genId();
+  const product={id,name,category:cat,price:Number(price),description:desc,images,specs:[...currentSpecs],inStock:stock,featured:isFeatured};
+
+  if(editingId){
+    const idx=all.findIndex(p=>p.id===editingId);
+    if(idx>=0)all[idx]=product; else all.push(product);
+  } else {
+    all.push(product);
+  }
+  setProducts(all);
+  showToast(editingId?'商品已更新 · 同步至客戶端':'商品已上架 · 同步至客戶端');
+  editingId=null;
+  clearForm();
+  showView('list');
+}
+
+// ── EDIT ──
+function editProduct(id){
+  const p=getProducts().find(x=>x.id===id);
+  if(!p)return;
+  editingId=id;
+  document.getElementById('formTitle').textContent='編輯商品';
+  document.getElementById('editId').value=id;
+  document.getElementById('fName').value=p.name;
+  document.getElementById('fCat').value=p.category;
+  document.getElementById('fPrice').value=p.price;
+  document.getElementById('fDesc').value=p.description||'';
+  document.getElementById('fStock').value=p.inStock!==false?'true':'false';
+  currentSpecs=[...(p.specs||[])];
+  currentImages=(p.images&&p.images.length)?[...p.images]:(p.imageUrl?[p.imageUrl]:['']);
+  isFeatured=!!p.featured;
+  renderSpecs();
+  renderImageList();
+  renderFeaturedToggle();
+  updatePreview();
+  showView('add');
+}
+
+// ── DELETE ──
+function deleteProduct(id){
+  const all=getProducts().filter(p=>p.id!==id);
+  setProducts(all);
+  showToast('商品已刪除');
+  renderList();
+}
+
+// ── CLEAR FORM ──
+function clearForm(){
+  ['fName','fPrice','fDesc'].forEach(id=>{document.getElementById(id).value='';});
+  document.getElementById('fCat').value='';
+  document.getElementById('fStock').value='true';
+  document.getElementById('editId').value='';
+  currentSpecs=[];
+  currentImages=[''];
+  isFeatured=false;
+  renderSpecs();
+  renderImageList();
+  renderFeaturedToggle();
+  updatePreview();
+}
+
+// ── MULTI IMAGE MANAGER ──
+function renderImageList(){
+  const wrap=document.getElementById('imageList');
+  wrap.innerHTML=currentImages.map((url,i)=>`
+    <div class="image-row">
+      <div class="image-row-thumb">${url?`<img src="${url}" onerror="rowThumbFallback(this)">`:'◻'}</div>
+      <input type="url" value="${url.replace(/"/g,'&quot;')}" placeholder="https://..." oninput="updateImageUrl(${i},this.value)">
+      ${i===0?'<span class="image-cover-tag">封面</span>':'<span></span>'}
+      <button class="image-remove" onclick="removeImageField(${i})">✕</button>
+    </div>`).join('');
+}
+function addImageField(){
+  if(currentImages.length>=8){showToast('最多可上傳 8 張照片','error');return;}
+  currentImages.push('');
+  renderImageList();
+}
+function removeImageField(i){
+  if(currentImages.length===1){currentImages=[''];}else{currentImages.splice(i,1);}
+  renderImageList();
+  updatePreview();
+}
+function updateImageUrl(i,val){
+  currentImages[i]=val;
+  renderImageList();
+  updatePreview();
+}
+
+// ── SPECS ──
+function addSpec(){
+  const inp=document.getElementById('specInput');
+  const val=inp.value.trim();
+  if(!val)return;
+  if(!currentSpecs.includes(val)){currentSpecs.push(val);renderSpecs();updatePreview();}
+  inp.value='';inp.focus();
+}
+function removeSpec(i){currentSpecs.splice(i,1);renderSpecs();updatePreview();}
+function renderSpecs(){
+  document.getElementById('specsWrap').innerHTML=currentSpecs.map((s,i)=>
+    `<div class="spec-tag">${s}<span class="spec-remove" onclick="removeSpec(${i})">✕</span></div>`).join('');
+}
+
+// ── FEATURED TOGGLE ──
+function toggleFeatured(){
+  const all=getProducts();
+  const featuredCount=all.filter(p=>p.featured&&p.id!==editingId).length;
+  if(!isFeatured&&featuredCount>=6){
+    document.getElementById('featuredWarn').style.display='block';
+    showToast('精選商品已達 6 件上限，請先取消其他商品','error');
+    return;
+  }
+  document.getElementById('featuredWarn').style.display='none';
+  isFeatured=!isFeatured;
+  renderFeaturedToggle();
+  updatePreview();
+}
+function renderFeaturedToggle(){
+  document.getElementById('featuredToggle').classList.toggle('on',isFeatured);
+}
+
+// ── PREVIEW ──
+function updatePreview(){
+  const name=document.getElementById('fName').value||'商品名稱';
+  const cat=document.getElementById('fCat').value||'分類';
+  const price=document.getElementById('fPrice').value;
+  const desc=document.getElementById('fDesc').value||'商品描述將顯示於此';
+  const stock=document.getElementById('fStock').value==='true';
+  const imgs=currentImages.filter(Boolean);
+
+  document.getElementById('prevName').textContent=name;
+  document.getElementById('prevCat').textContent=cat;
+  document.getElementById('prevPrice').textContent=price?'NT$ '+Number(price).toLocaleString():'NT$ —';
+  document.getElementById('prevDesc').textContent=desc;
+  document.getElementById('prevSpecs').innerHTML=currentSpecs.map(s=>`<span class="preview-spec">${s}</span>`).join('');
+  document.getElementById('stockDot').className='status-dot '+(stock?'on':'off');
+  document.getElementById('stockLabel').textContent=stock?'有庫存 · 上架中':'暫無庫存 · 下架';
+  document.getElementById('featuredDot').className='status-dot '+(isFeatured?'featured':'');
+  document.getElementById('featuredLabel').textContent=isFeatured?'★ 已設為首頁精選':'未設為首頁精選';
+
+  const prevImg=document.getElementById('prevImg');
+  if(imgs.length){
+    prevImg.innerHTML=`<img src="${imgs[0]}" alt="preview" onerror="previewImgFallback(this)">${imgs.length>1?`<div class="preview-img-count">1 / ${imgs.length}</div>`:''}`;
+  } else {
+    prevImg.innerHTML='<svg width="48" height="48" viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" fill="none" stroke="#CCC" stroke-width="1"/><line x1="8" y1="8" x2="40" y2="40" stroke="#DDD" stroke-width=".5"/></svg>';
+  }
+}
+
+// ── EXPORT ──
+function exportData(){
+  const data=getProducts();
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='bau-house-products-'+new Date().toISOString().split('T')[0]+'.json';
+  a.click();
+  showToast('商品資料已匯出');
+}
+
+// ── IMPORT ──
+function importData(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(!Array.isArray(data))throw new Error();
+      setProducts(data);
+      showToast(`已匯入 ${data.length} 件商品`);
+      renderList();
+    }catch(err){showToast('JSON 格式錯誤','error');}
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+
+// ── INIT ──
+function resetDemoData(){
+  localStorage.removeItem(STORAGE_KEY);
+  seedDemoProducts();
+  showToast('已重置為示範資料');
+  renderList();
+}
+renderList();
+</script>
+</body>
+</html>
